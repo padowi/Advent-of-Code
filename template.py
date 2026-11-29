@@ -95,14 +95,21 @@ def monitor(func):
 
 # TODO: rename me
 @monitor
-def some_helper_function(data):
+def helper_a(data):
+    # TODO: implement me
+    return not data
+
+
+# TODO: rename me
+@monitor
+def helper_b(data):
     # TODO: implement me
     return not data
 
 
 def a_tests() -> list[TestResult]:
     tests: list[Testcase] = [
-        Testcase(id="A1", func=some_helper_function, kwargs={"data": True}, expected=False),
+        Testcase(id="A1", func=helper_a, kwargs={"data": True}, expected=False),
         # XXX: Add more testcases here as needed...
     ]
 
@@ -116,7 +123,7 @@ def a_tests() -> list[TestResult]:
 
 def b_tests() -> list[TestResult]:
     tests: list[Testcase] = [
-        Testcase(id="B1", func=some_helper_function, kwargs={"data": True}, expected=False),
+        Testcase(id="B1", func=helper_b, kwargs={"data": True}, expected=False),
         # XXX: Add more testcases here as needed...
     ]
 
@@ -135,7 +142,7 @@ def a(puzzleInput) -> object:
         logger.error(testResults)
         return False
 
-    result = some_helper_function(puzzleInput)
+    result = helper_a(puzzleInput)
     return result
 
 
@@ -147,7 +154,7 @@ def b(puzzleInput) -> object:
         logger.error(testResults)
         return False
 
-    result = some_helper_function(puzzleInput)
+    result = helper_b(puzzleInput)
     return result
 
 
