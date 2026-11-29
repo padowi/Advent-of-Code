@@ -14,7 +14,8 @@ def main(date: str|None = None):
     else:
         puzzleDate = datetime.date.today()
 
-    if puzzleDate.month == 12 and puzzleDate.day in range(1, 12):
+    dayRange = range(1, 26) if puzzleDate.year < 2025 else range(1, 13)
+    if puzzleDate.month == 12 and puzzleDate.day in dayRange:
         puzzlePath = Path(".") / f"{puzzleDate.year}" / f"day{puzzleDate.day:02}"
         templatePath = Path("./template.py")
 
