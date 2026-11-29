@@ -108,6 +108,7 @@ def helper_b(data):
 
 
 def a_tests() -> list[TestResult]:
+    logger.setLevel(logging.DEBUG)
     tests: list[Testcase] = [
         Testcase(id="A1", func=helper_a, kwargs={"data": True}, expected=False),
         # XXX: Add more testcases here as needed...
@@ -118,10 +119,12 @@ def a_tests() -> list[TestResult]:
         result = testCase.run()
         results.append(result)
 
+    logger.setLevel(logging.INFO)
     return results
 
 
 def b_tests() -> list[TestResult]:
+    logger.setLevel(logging.DEBUG)
     tests: list[Testcase] = [
         Testcase(id="B1", func=helper_b, kwargs={"data": True}, expected=False),
         # XXX: Add more testcases here as needed...
@@ -132,6 +135,7 @@ def b_tests() -> list[TestResult]:
         result = testCase.run()
         results.append(result)
 
+    logger.setLevel(logging.INFO)
     return results
 
 
