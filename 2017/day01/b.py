@@ -2,6 +2,7 @@
 
 """Advent of Code solution template"""
 
+# {{{ # imports
 import functools
 import logging
 import sys
@@ -9,11 +10,12 @@ import sys
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
-from itertools import pairwise
 from pathlib import Path
 from pprint import pprint
+# }}}
 
-
+# {{{ # infrastructure
+# {{{ # logging setup
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s",
@@ -21,18 +23,19 @@ logging.basicConfig(
     stream=sys.stdout,
 )
 logger = logging.getLogger(__name__)
+# }}}
 
-
-@dataclass
+# {{{ # dataclasses
+@dataclass(frozen=True)
 class TestResult:
     passed: bool
     expected: object
     actual: object
 
 
-@dataclass
+@dataclass(frozen=True)
 class Testcase:
-    id: str
+    id: int
     func: Callable[..., object]
     kwargs: dict[str, object]
     expected: object
@@ -49,7 +52,21 @@ class Testcase:
             logger.error(f"Executed Testcase #{self.id}, result: {result}")
 
         return result
+# }}}
 
+# {{{ # decorator function
+def monitor(func):
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        func_name = func.__name__
+        logger.debug(f"Enter {func_name} with {args} and {kwargs}")
+        result = func(*args, **kwargs)
+        logger.debug(f"Exit {func_name} with {result=}")
+        return result
+
+    return wrapper
+# }}}
+# }}}
 
 def parseInput() -> list[int]:
     filePath = Path(sys.argv[0]).parent / "input"
@@ -62,34 +79,8 @@ def parseInput() -> list[int]:
         sys.exit(1)
 
 
-def monitor(func):
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs):
-        func_name = func.__name__
-        logger.debug(f"Enter {func_name} with {args} and {kwargs}")
-        result = func(*args, **kwargs)
-        logger.debug(f"Exit {func_name} with {result=}")
-        return result
-
-    return wrapper
-
-
 @monitor
-def helper_a(data):
-    # uglyhack that the list is circular
-    uglyhack = data[:]
-    uglyhack.append(uglyhack[0])
-    result = 0
-
-    for (i1, i2) in pairwise(uglyhack):
-        if i1 == i2:
-            result += i1
-
-    return result
-
-
-@monitor
-def helper_b(data):
+def solver(data):
     d = deque(data)
     halfway = len(d) // 2
     result = 0
@@ -107,12 +98,14 @@ def helper_b(data):
     return result
 
 
-def a_tests() -> list[TestResult]:
+def run_tests() -> list[TestResult]:
+    logger.setLevel(logging.DEBUG)
     tests: list[Testcase] = [
-        Testcase(id="A1", func=helper_a, kwargs={"data": [1,1,2,2]}, expected=3),
-        Testcase(id="A2", func=helper_a, kwargs={"data": [1,1,1,1]}, expected=4),
-        Testcase(id="A3", func=helper_a, kwargs={"data": [1,2,3,4]}, expected=0),
-        Testcase(id="A4", func=helper_a, kwargs={"data": [9,1,2,1,2,1,2,9]}, expected=9),
+        Testcase(id=1, func=solver, kwargs={"data": [1,2,1,2]}, expected=6),
+        Testcase(id=2, func=solver, kwargs={"data": [1,2,2,1]}, expected=0),
+        Testcase(id=3, func=solver, kwargs={"data": [1,2,3,4,2,5]}, expected=4),
+        Testcase(id=4, func=solver, kwargs={"data": [1,2,3,1,2,3]}, expected=12),
+        Testcase(id=5, func=solver, kwargs={"data": [1,2,1,3,1,4,1,5]}, expected=4),
         # XXX: Add more testcases here as needed...
     ]
 
@@ -121,55 +114,28 @@ def a_tests() -> list[TestResult]:
         result = testCase.run()
         results.append(result)
 
+    logger.setLevel(logging.INFO)
     return results
 
 
-def b_tests() -> list[TestResult]:
-    tests: list[Testcase] = [
-        Testcase(id="B1", func=helper_b, kwargs={"data": [1,2,1,2]}, expected=6),
-        Testcase(id="B2", func=helper_b, kwargs={"data": [1,2,2,1]}, expected=0),
-        Testcase(id="B3", func=helper_b, kwargs={"data": [1,2,3,4,2,5]}, expected=4),
-        Testcase(id="B4", func=helper_b, kwargs={"data": [1,2,3,1,2,3]}, expected=12),
-        Testcase(id="B5", func=helper_b, kwargs={"data": [1,2,1,3,1,4,1,5]}, expected=4),
-        # XXX: Add more testcases here as needed...
-    ]
-
-    results: list[TestResult] = list()
-    for testCase in tests:
-        result = testCase.run()
-        results.append(result)
-
-    return results
-
-
+# {{{ # plumbing
+# {{{ # main()
 @monitor
-def a(puzzleInput) -> object:
-    testResults = a_tests()
+def main(puzzleInput) -> object:
+    testResults = run_tests()
     if not all([result.passed for result in testResults]):
         logger.error(testResults)
         return False
 
-    result = helper_a(puzzleInput)
+    result = solver(puzzleInput)
     return result
+# }}}
 
-
-@monitor
-def b(puzzleInput) -> object:
-    testResults = b_tests()
-    if not all([result.passed for result in testResults]):
-        logger.error(testResults)
-        return False
-
-    result = helper_b(puzzleInput)
-    return result
-
-
+# {{{ # entrypoint
 if __name__ == "__main__":
     puzzleInput = parseInput()
-    results = {
-        "a": a(puzzleInput),
-        "b": b(puzzleInput)
-    }
-    pprint(results)
+    pprint(main(puzzleInput))
+# }}}
+# }}}
 
 # vim: set filetype=python foldmethod=marker expandtab shiftwidth=4 softtabstop=4 tabstop=4:
