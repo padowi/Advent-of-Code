@@ -2,6 +2,7 @@
 
 """Advent of Code solution template"""
 
+# {{{ # imports
 import functools
 import logging
 import sys
@@ -10,7 +11,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from pprint import pprint
+# }}}
 
+# {{{ # potential imports
 # import collections
 # import json
 # import queue
@@ -33,7 +36,10 @@ from pprint import pprint
 # from sympy import Symbol
 # from sympy import Eq
 # from sympy.solvers import solve
+# }}}
 
+# {{{ # infrastructure
+# {{{ # logging setup
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s",
@@ -41,8 +47,9 @@ logging.basicConfig(
     stream=sys.stdout,
 )
 logger = logging.getLogger(__name__)
+# }}}
 
-
+# {{{ # dataclasses
 @dataclass
 class TestResult:
     passed: bool
@@ -52,7 +59,7 @@ class TestResult:
 
 @dataclass
 class Testcase:
-    id: str
+    id: int
     func: Callable[..., object]
     kwargs: dict[str, object]
     expected: object
@@ -69,18 +76,9 @@ class Testcase:
             logger.error(f"Executed Testcase #{self.id}, result: {result}")
 
         return result
+# }}}
 
-
-def parseInput() -> list:
-    filePath = Path(sys.argv[0]).parent / "input"
-    if filePath.exists() and filePath.is_file():
-        with open(filePath, "r") as fh:
-            return [line.strip() for line in fh.readlines()]
-    else:
-        logger.error(f"{filePath} missing! Aborting...")
-        sys.exit(1)
-
-
+# {{{ # decorator function
 def monitor(func):
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
@@ -91,26 +89,30 @@ def monitor(func):
         return result
 
     return wrapper
+# }}}
+# }}}
+
+def parseInput() -> list:
+    filePath = Path(sys.argv[0]).parent / "input"
+    if filePath.exists() and filePath.is_file():
+        with open(filePath, "r") as fh:
+            # XXX: Change as needed
+            return [line.strip() for line in fh.readlines()]
+    else:
+        logger.error(f"{filePath} missing! Aborting...")
+        sys.exit(1)
 
 
-# TODO: rename me
 @monitor
-def helper_a(data):
+def solver(data):
     # TODO: implement me
     return not data
 
 
-# TODO: rename me
-@monitor
-def helper_b(data):
-    # TODO: implement me
-    return not data
-
-
-def a_tests() -> list[TestResult]:
+def run_tests() -> list[TestResult]:
     logger.setLevel(logging.DEBUG)
     tests: list[Testcase] = [
-        Testcase(id="A1", func=helper_a, kwargs={"data": True}, expected=False),
+        Testcase(id=1, func=solver, kwargs={"data": True}, expected=False),
         # XXX: Add more testcases here as needed...
     ]
 
@@ -123,51 +125,24 @@ def a_tests() -> list[TestResult]:
     return results
 
 
-def b_tests() -> list[TestResult]:
-    logger.setLevel(logging.DEBUG)
-    tests: list[Testcase] = [
-        Testcase(id="B1", func=helper_b, kwargs={"data": True}, expected=False),
-        # XXX: Add more testcases here as needed...
-    ]
-
-    results: list[TestResult] = list()
-    for testCase in tests:
-        result = testCase.run()
-        results.append(result)
-
-    logger.setLevel(logging.INFO)
-    return results
-
-
+# {{{ # plumbing
+# {{{ # main()
 @monitor
-def a(puzzleInput) -> object:
-    testResults = a_tests()
+def main(puzzleInput) -> object:
+    testResults = run_tests()
     if not all([result.passed for result in testResults]):
         logger.error(testResults)
         return False
 
-    result = helper_a(puzzleInput)
+    result = solver(puzzleInput)
     return result
+# }}}
 
-
-@monitor
-def b(puzzleInput) -> object:
-    return False  # TODO: remove me
-    testResults = b_tests()
-    if not all([result.passed for result in testResults]):
-        logger.error(testResults)
-        return False
-
-    result = helper_b(puzzleInput)
-    return result
-
-
+# {{{ # entrypoint
 if __name__ == "__main__":
     puzzleInput = parseInput()
-    results = {
-        "a": a(puzzleInput),
-        "b": b(puzzleInput)
-    }
-    pprint(results)
+    pprint(main(puzzleInput))
+# }}}
+# }}}
 
 # vim: set filetype=python foldmethod=marker expandtab shiftwidth=4 softtabstop=4 tabstop=4:

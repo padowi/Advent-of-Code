@@ -23,7 +23,7 @@ def main(date: str|None = None):
             os.makedirs(puzzlePath)
 
         if not (puzzlePath / 'script.py').exists():
-            shutil.copy(templatePath, puzzlePath / 'script.py')
+            shutil.copy(templatePath, puzzlePath / 'a.py')
     else:
         raise RuntimeError(f"The date ({puzzleDate}) is not an AoC puzzle day!")
 
