@@ -76,6 +76,10 @@ class Testcase:
             logger.error(f"Executed Testcase #{self.id}, result: {result}")
 
         return result
+
+@dataclass(frozen=True)
+class Data:
+    content: object
 # }}}
 
 # {{{ # decorator function
@@ -93,26 +97,26 @@ def monitor(func):
 # }}}
 
 @monitor
-def parseInput() -> list:
+def parseInput() -> Data:
     filePath = Path(sys.argv[0]).parent / "input"
     if filePath.exists() and filePath.is_file():
         with open(filePath, "r") as fh:
             # XXX: Change as needed
-            return [line.strip() for line in fh.readlines()]
+            return Data(content=[line.strip() for line in fh.readlines()])
     else:
         logger.error(f"{filePath} missing! Aborting...")
         sys.exit(1)
 
 
 @monitor
-def solver(data):
+def solver(data: Data):
     # TODO: implement me
-    return not data
+    return not data.content
 
 
 def run_tests() -> list[TestResult]:
     tests: list[Testcase] = [
-        Testcase(id=1, func=solver, kwargs={"data": True}, expected=False),
+        Testcase(id=1, func=solver, kwargs={"data": Data(content=True)}, expected=False),
         # XXX: Add more testcases here as needed...
     ]
 
@@ -127,7 +131,7 @@ def run_tests() -> list[TestResult]:
 # {{{ # plumbing
 # {{{ # main()
 @monitor
-def main(puzzleInput) -> object:
+def main(puzzleInput: Data) -> object:
     testResults = run_tests()
     if not all([result.passed for result in testResults]):
         logger.error(testResults)
