@@ -50,14 +50,14 @@ logger = logging.getLogger(__name__)
 # }}}
 
 # {{{ # dataclasses
-@dataclass
+@dataclass(frozen=True)
 class TestResult:
     passed: bool
     expected: object
     actual: object
 
 
-@dataclass
+@dataclass(frozen=True)
 class Testcase:
     id: int
     func: Callable[..., object]
