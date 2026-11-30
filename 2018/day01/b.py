@@ -2,37 +2,17 @@
 
 """Advent of Code solution template"""
 
+# {{{ # imports
 import functools
 import logging
 import sys
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import cycle
 from pathlib import Path
 from pprint import pprint
-
-# import collections
-# import json
-# import queue
-# import re
-# import string
-
-# from collections import defaultdict
-# from collections import deque
-# from collections import Counter
-# from copy import deepcopy
-# from dataclasses import field
-# from heapq import nsmallest
-# from itertools import combinations # [(AB), (AC), (BC)]
-# from itertools import permutations # [(AB), (AC), (BA), (BC), (CA), (CB)]
-from itertools import cycle
-# from itertools import pairwise
-# from itertools import product
-# from math import prod
-
-# from sympy import Symbol
-# from sympy import Eq
-# from sympy.solvers import solve
+# }}}
 
 logging.basicConfig(
     level=logging.DEBUG,
@@ -41,18 +21,19 @@ logging.basicConfig(
     stream=sys.stdout,
 )
 logger = logging.getLogger(__name__)
+# }}}
 
-
-@dataclass
+# {{{ # dataclasses
+@dataclass(frozen=True)
 class TestResult:
     passed: bool
     expected: object
     actual: object
 
 
-@dataclass
+@dataclass(frozen=True)
 class Testcase:
-    id: str
+    id: int
     func: Callable[..., object]
     kwargs: dict[str, object]
     expected: object
@@ -69,8 +50,9 @@ class Testcase:
             logger.error(f"Executed Testcase #{self.id}, result: {result}")
 
         return result
+# }}}
 
-
+# {{{ # decorator function
 def monitor(func):
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
@@ -81,7 +63,8 @@ def monitor(func):
         return result
 
     return wrapper
-
+# }}}
+# }}}
 
 @monitor
 def parseInput() -> list[int]:
@@ -95,12 +78,7 @@ def parseInput() -> list[int]:
 
 
 @monitor
-def helper_a(data):
-    return sum(data)
-
-
-@monitor
-def helper_b(data):
+def solver(data):
     seen = set()
     curFreq = 0
     seen.add(curFreq)
@@ -115,12 +93,13 @@ def helper_b(data):
         curFreq = newFreq
 
 
-def a_tests() -> list[TestResult]:
+def run_tests() -> list[TestResult]:
     logger.setLevel(logging.DEBUG)
     tests: list[Testcase] = [
-        Testcase(id="A1", func=helper_a, kwargs={"data": [1, 1, 1]}, expected=3),
-        Testcase(id="A2", func=helper_a, kwargs={"data": [1, 1, -2]}, expected=0),
-        Testcase(id="A3", func=helper_a, kwargs={"data": [-1, -2, -3]}, expected=-6),
+        Testcase(id=1, func=solver, kwargs={"data": [1, -1]}, expected=0),
+        Testcase(id=2, func=solver, kwargs={"data": [3, 3, 4, -2, -4]}, expected=10),
+        Testcase(id=3, func=solver, kwargs={"data": [-6, 3, 8, 5, -6]}, expected=5),
+        Testcase(id=4, func=solver, kwargs={"data": [7, 7, -2, -7, -4]}, expected=14),
         # XXX: Add more testcases here as needed...
     ]
 
@@ -133,53 +112,25 @@ def a_tests() -> list[TestResult]:
     return results
 
 
-def b_tests() -> list[TestResult]:
-    logger.setLevel(logging.DEBUG)
-    tests: list[Testcase] = [
-        Testcase(id="B1", func=helper_b, kwargs={"data": [1, -1]}, expected=0),
-        Testcase(id="B2", func=helper_b, kwargs={"data": [3, 3, 4, -2, -4]}, expected=10),
-        Testcase(id="B3", func=helper_b, kwargs={"data": [-6, 3, 8, 5, -6]}, expected=5),
-        Testcase(id="B4", func=helper_b, kwargs={"data": [7, 7, -2, -7, -4]}, expected=14),
-        # XXX: Add more testcases here as needed...
-    ]
-
-    results: list[TestResult] = list()
-    for testCase in tests:
-        result = testCase.run()
-        results.append(result)
+# {{{ # plumbing
+# {{{ # main()
+@monitor
+def main(puzzleInput) -> object:
+    testResults = run_tests()
+    if not all([result.passed for result in testResults]):
+        logger.error(testResults)
+        return False
 
     logger.setLevel(logging.INFO)
-    return results
-
-
-@monitor
-def a(puzzleInput) -> object:
-    testResults = a_tests()
-    if not all([result.passed for result in testResults]):
-        logger.error(testResults)
-        return False
-
-    result = helper_a(puzzleInput)
+    result = solver(puzzleInput)
     return result
+# }}}
 
-
-@monitor
-def b(puzzleInput) -> object:
-    testResults = b_tests()
-    if not all([result.passed for result in testResults]):
-        logger.error(testResults)
-        return False
-
-    result = helper_b(puzzleInput)
-    return result
-
-
+# {{{ # entrypoint
 if __name__ == "__main__":
     puzzleInput = parseInput()
-    results = {
-        "a": a(puzzleInput),
-        "b": b(puzzleInput)
-    }
-    pprint(results)
+    pprint(main(puzzleInput))
+# }}}
+# }}}
 
 # vim: set filetype=python foldmethod=marker expandtab shiftwidth=4 softtabstop=4 tabstop=4:
