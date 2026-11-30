@@ -52,6 +52,11 @@ class Testcase:
             logger.error(f"Executed Testcase #{self.id}, result: {result}")
 
         return result
+
+
+@dataclass(frozen=True)
+class Data:
+    content: object
 # }}}
 
 # {{{ # decorator function
@@ -59,9 +64,9 @@ def monitor(func):
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         func_name = func.__name__
-        logger.debug(f"Enter {func_name} with {args} and {kwargs}")
+        logger.debug(f"Enter <{func_name}> with <{args=}> and <{kwargs=}>")
         result = func(*args, **kwargs)
-        logger.debug(f"Exit {func_name} with {result=}")
+        logger.debug(f"Exit <{func_name}> with <{result=}>")
         return result
 
     return wrapper
@@ -69,21 +74,21 @@ def monitor(func):
 # }}}
 
 @monitor
-def parseInput() -> list[int]:
+def parseInput() -> Data:
     filePath = Path(sys.argv[0]).parent / "input"
     if filePath.exists() and filePath.is_file():
         with open(filePath, "r") as fh:
             line = fh.readline()
-            return [ int(i) for i in line.strip() ]
+            return Data(content=[ int(i) for i in line.strip() ])
     else:
         logger.error(f"{filePath} missing! Aborting...")
         sys.exit(1)
 
 
 @monitor
-def solver(data):
+def solver(data: Data):
     # uglyhack that the list is circular
-    uglyhack = data[:]
+    uglyhack = data.content[:]
     uglyhack.append(uglyhack[0])
     result = 0
 
@@ -96,10 +101,10 @@ def solver(data):
 
 def run_tests() -> list[TestResult]:
     tests: list[Testcase] = [
-        Testcase(id=1, func=solver, kwargs={"data": [1,1,2,2]}, expected=3),
-        Testcase(id=2, func=solver, kwargs={"data": [1,1,1,1]}, expected=4),
-        Testcase(id=3, func=solver, kwargs={"data": [1,2,3,4]}, expected=0),
-        Testcase(id=4, func=solver, kwargs={"data": [9,1,2,1,2,1,2,9]}, expected=9),
+        Testcase(id=1, func=solver, kwargs={"data": Data(content=[1,1,2,2])}, expected=3),
+        Testcase(id=2, func=solver, kwargs={"data": Data(content=[1,1,1,1])}, expected=4),
+        Testcase(id=3, func=solver, kwargs={"data": Data(content=[1,2,3,4])}, expected=0),
+        Testcase(id=4, func=solver, kwargs={"data": Data(content=[9,1,2,1,2,1,2,9])}, expected=9),
         # XXX: Add more testcases here as needed...
     ]
 
@@ -114,7 +119,7 @@ def run_tests() -> list[TestResult]:
 # {{{ # plumbing
 # {{{ # main()
 @monitor
-def main(puzzleInput) -> object:
+def main(puzzleInput: Data) -> object:
     testResults = run_tests()
     if not all([result.passed for result in testResults]):
         logger.error(testResults)

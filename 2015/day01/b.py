@@ -51,6 +51,11 @@ class Testcase:
             logger.error(f"Executed Testcase #{self.id}, result: {result}")
 
         return result
+
+
+@dataclass(frozen=True)
+class Data:
+    content: object
 # }}}
 
 # {{{ # decorator function
@@ -58,9 +63,9 @@ def monitor(func):
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         func_name = func.__name__
-        logger.debug(f"Enter {func_name} with {args} and {kwargs}")
+        logger.debug(f"Enter <{func_name}> with <{args=}> and <{kwargs=}>")
         result = func(*args, **kwargs)
-        logger.debug(f"Exit {func_name} with {result=}")
+        logger.debug(f"Exit <{func_name}> with <{result=}>")
         return result
 
     return wrapper
@@ -68,20 +73,20 @@ def monitor(func):
 # }}}
 
 @monitor
-def parseInput() -> str:
+def parseInput() -> Data:
     filePath = Path(sys.argv[0]).parent / "input"
     if filePath.exists() and filePath.is_file():
         with open(filePath, "r") as fh:
-            return [line.strip() for line in fh.readlines()][0]
+            return Data(content=[line.strip() for line in fh.readlines()][0])
     else:
         logger.error(f"{filePath} missing! Aborting...")
         sys.exit(1)
 
 
 @monitor
-def solver(data):
+def solver(data: Data):
     floor = 0
-    for idx, c in enumerate(data, start=1):
+    for idx, c in enumerate(data.content, start=1):
         floor += 1 if c == "(" else -1
         if floor < 0:
             return idx
@@ -90,8 +95,8 @@ def solver(data):
 
 def run_tests() -> list[TestResult]:
     tests: list[Testcase] = [
-        Testcase(id=1, func=solver, kwargs={"data": ")"}, expected=1),
-        Testcase(id=2, func=solver, kwargs={"data": "()())"}, expected=5),
+        Testcase(id=1, func=solver, kwargs={"data": Data(content=")")}, expected=1),
+        Testcase(id=2, func=solver, kwargs={"data": Data(content="()())")}, expected=5),
         # XXX: Add more testcases here as needed...
     ]
 
@@ -106,7 +111,7 @@ def run_tests() -> list[TestResult]:
 # {{{ # plumbing
 # {{{ # main()
 @monitor
-def main(puzzleInput) -> object:
+def main(puzzleInput: Data) -> object:
     testResults = run_tests()
     if not all([result.passed for result in testResults]):
         logger.error(testResults)

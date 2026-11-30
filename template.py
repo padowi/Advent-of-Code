@@ -77,6 +77,7 @@ class Testcase:
 
         return result
 
+
 @dataclass(frozen=True)
 class Data:
     content: object
@@ -87,9 +88,9 @@ def monitor(func):
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         func_name = func.__name__
-        logger.debug(f"Enter {func_name} with {args} and {kwargs}")
+        logger.debug(f"Enter <{func_name}> with <{args=}> and <{kwargs=}>")
         result = func(*args, **kwargs)
-        logger.debug(f"Exit {func_name} with {result=}")
+        logger.debug(f"Exit <{func_name}> with <{result=}>")
         return result
 
     return wrapper

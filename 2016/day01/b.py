@@ -52,6 +52,11 @@ class Testcase:
             logger.error(f"Executed Testcase #{self.id}, result: {result}")
 
         return result
+
+
+@dataclass(frozen=True)
+class Data:
+    content: object
 # }}}
 
 # {{{ # decorator function
@@ -59,9 +64,9 @@ def monitor(func):
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         func_name = func.__name__
-        logger.debug(f"Enter {func_name} with {args} and {kwargs}")
+        logger.debug(f"Enter <{func_name}> with <{args=}> and <{kwargs=}>")
         result = func(*args, **kwargs)
-        logger.debug(f"Exit {func_name} with {result=}")
+        logger.debug(f"Exit <{func_name}> with <{result=}>")
         return result
 
     return wrapper
@@ -69,11 +74,11 @@ def monitor(func):
 # }}}
 
 @monitor
-def parseInput() -> list:
+def parseInput() -> Data:
     filePath = Path(sys.argv[0]).parent / "input"
     if filePath.exists() and filePath.is_file():
         with open(filePath, "r") as fh:
-            return [line.strip() for line in fh.readlines()][0].split(", ")
+            return Data(content=[line.strip() for line in fh.readlines()][0].split(", "))
     else:
         logger.error(f"{filePath} missing! Aborting...")
         sys.exit(1)
@@ -128,12 +133,12 @@ def update_position(position: State, instruction: str, visited: set) -> None:
 
 
 @monitor
-def solver(data):
+def solver(data: Data):
     position = State(0, 0, Heading.NORTH)
     visited = set()
     visited.add((position.x, position.y))
 
-    for instruction in data:
+    for instruction in data.content:
         try:
             update_position(position, instruction, visited)
         except StopIteration:
@@ -143,7 +148,7 @@ def solver(data):
 
 def run_tests() -> list[TestResult]:
     tests: list[Testcase] = [
-        Testcase(id=1, func=solver, kwargs={"data": ["R8", "R4", "R4", "R8"]}, expected=4),
+        Testcase(id=1, func=solver, kwargs={"data": Data(content=["R8", "R4", "R4", "R8"])}, expected=4),
         # XXX: Add more testcases here as needed...
     ]
 
@@ -158,7 +163,7 @@ def run_tests() -> list[TestResult]:
 # {{{ # plumbing
 # {{{ # main()
 @monitor
-def main(puzzleInput) -> object:
+def main(puzzleInput: Data) -> object:
     testResults = run_tests()
     if not all([result.passed for result in testResults]):
         logger.error(testResults)
