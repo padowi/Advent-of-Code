@@ -14,6 +14,8 @@ from pathlib import Path
 from pprint import pprint
 # }}}
 
+# {{{ # infrastructure
+# {{{ # logging setup
 logging.basicConfig(
     level=logging.DEBUG,
     format="%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s",
@@ -94,7 +96,6 @@ def solver(data):
 
 
 def run_tests() -> list[TestResult]:
-    logger.setLevel(logging.DEBUG)
     tests: list[Testcase] = [
         Testcase(id=1, func=solver, kwargs={"data": [1, -1]}, expected=0),
         Testcase(id=2, func=solver, kwargs={"data": [3, 3, 4, -2, -4]}, expected=10),
@@ -108,7 +109,6 @@ def run_tests() -> list[TestResult]:
         result = testCase.run()
         results.append(result)
 
-    logger.setLevel(logging.INFO)
     return results
 
 
@@ -121,15 +121,16 @@ def main(puzzleInput) -> object:
         logger.error(testResults)
         return False
 
+    # going live, switch off debug logging
     logger.setLevel(logging.INFO)
+    logger.info("All tests passed!")
     result = solver(puzzleInput)
     return result
 # }}}
 
 # {{{ # entrypoint
 if __name__ == "__main__":
-    puzzleInput = parseInput()
-    pprint(main(puzzleInput))
+    logger.info(f"Derived answer: {main(parseInput())}")
 # }}}
 # }}}
 

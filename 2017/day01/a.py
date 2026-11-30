@@ -17,7 +17,7 @@ from pprint import pprint
 # {{{ # infrastructure
 # {{{ # logging setup
 logging.basicConfig(
-    level=logging.INFO,
+    level=logging.DEBUG,
     format="%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
     stream=sys.stdout,
@@ -68,6 +68,7 @@ def monitor(func):
 # }}}
 # }}}
 
+@monitor
 def parseInput() -> list[int]:
     filePath = Path(sys.argv[0]).parent / "input"
     if filePath.exists() and filePath.is_file():
@@ -94,7 +95,6 @@ def solver(data):
 
 
 def run_tests() -> list[TestResult]:
-    logger.setLevel(logging.DEBUG)
     tests: list[Testcase] = [
         Testcase(id=1, func=solver, kwargs={"data": [1,1,2,2]}, expected=3),
         Testcase(id=2, func=solver, kwargs={"data": [1,1,1,1]}, expected=4),
@@ -108,7 +108,6 @@ def run_tests() -> list[TestResult]:
         result = testCase.run()
         results.append(result)
 
-    logger.setLevel(logging.INFO)
     return results
 
 
@@ -121,14 +120,16 @@ def main(puzzleInput) -> object:
         logger.error(testResults)
         return False
 
+    # going live, switch off debug logging
+    logger.setLevel(logging.INFO)
+    logger.info("All tests passed!")
     result = solver(puzzleInput)
     return result
 # }}}
 
 # {{{ # entrypoint
 if __name__ == "__main__":
-    puzzleInput = parseInput()
-    pprint(main(puzzleInput))
+    logger.info(f"Derived answer: {main(parseInput())}")
 # }}}
 # }}}
 
