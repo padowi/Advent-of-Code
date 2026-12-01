@@ -1,0 +1,127 @@
+#!/usr/bin/env -S uv run
+
+"""Advent of Code solution template"""
+
+# {{{ # imports
+import functools
+import logging
+import sys
+
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass
+from math import prod
+from pathlib import Path
+# }}}
+
+# {{{ # infrastructure
+# {{{ # logging setup
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+    stream=sys.stdout,
+)
+logger = logging.getLogger(__name__)
+# }}}
+
+# {{{ # dataclasses
+@dataclass(frozen=True)
+class TestResult:
+    passed: bool
+    expected: object
+    actual: object
+
+
+@dataclass(frozen=True)
+class Testcase:
+    id: int
+    func: Callable[..., object]
+    kwargs: dict[str, object]
+    expected: object
+
+    def run(self) -> TestResult:
+        actual = self.func(**self.kwargs)
+        result = TestResult(
+            passed=actual == self.expected, expected=self.expected, actual=actual
+        )
+
+        if result.passed:
+            logger.info(f"Executed Testcase #{self.id}, result: {result}")
+        else:
+            logger.error(f"Executed Testcase #{self.id}, result: {result}")
+
+        return result
+# }}}
+
+# {{{ # decorator function
+def monitor(func):
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        func_name = func.__name__
+        logger.debug(f"Enter {func_name} with {args} and {kwargs}")
+        result = func(*args, **kwargs)
+        logger.debug(f"Exit {func_name} with {result=}")
+        return result
+
+    return wrapper
+# }}}
+# }}}
+
+@monitor
+def parseInput() -> list:
+    filePath = Path(sys.argv[0]).parent / "input"
+    if filePath.exists() and filePath.is_file():
+        with open(filePath, "r") as fh:
+            # XXX: Change as needed
+            return [int(line.strip()) for line in fh.readlines()]
+    else:
+        logger.error(f"{filePath} missing! Aborting...")
+        sys.exit(1)
+
+
+@monitor
+def solver(data):
+    c = Counter(data)
+    allCounts = c.most_common()
+    allBackwards = list(reversed(allCounts))
+    return prod( x[0] for x in allBackwards[0:3] )
+
+
+def run_tests() -> list[TestResult]:
+    tests: list[Testcase] = [
+        Testcase(id=1, func=solver, kwargs={"data": [57, 57, 55, 57, 76, 78, 57, 45, 43, 78, 43, 76, 43, 78, 57, 45, 57, 76, 43, 43, 76]}, expected=193050),
+        # XXX: Add more testcases here as needed...
+    ]
+
+    results: list[TestResult] = list()
+    for testCase in tests:
+        result = testCase.run()
+        results.append(result)
+
+    return results
+
+
+# {{{ # plumbing
+# {{{ # main()
+@monitor
+def main(puzzleInput) -> object:
+    testResults = run_tests()
+    if not all([result.passed for result in testResults]):
+        logger.error(testResults)
+        return False
+
+    # going live, switch off debug logging
+    logger.setLevel(logging.INFO)
+    logger.info("All tests passed!")
+    result = solver(puzzleInput)
+    return result
+# }}}
+
+# {{{ # entrypoint
+if __name__ == "__main__":
+    logger.info(f"Derived answer: {main(parseInput())}")
+# }}}
+# }}}
+
+# vim: set filetype=python foldmethod=marker expandtab shiftwidth=4 softtabstop=4 tabstop=4:
