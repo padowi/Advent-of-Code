@@ -10,7 +10,6 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from pprint import pprint
 # }}}
 
 # {{{ # potential imports
