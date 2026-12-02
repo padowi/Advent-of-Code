@@ -13,29 +13,6 @@ from collections import deque
 from pathlib import Path
 # }}}
 
-# {{{ # potential imports
-# import collections
-# import json
-# import queue
-# import re
-# import string
-
-# from collections import defaultdict
-# from collections import Counter
-# from copy import deepcopy
-# from dataclasses import field
-# from heapq import nsmallest
-# from itertools import combinations # [(AB), (AC), (BC)]
-# from itertools import permutations # [(AB), (AC), (BA), (BC), (CA), (CB)]
-# from itertools import pairwise
-# from itertools import product
-# from math import prod
-
-# from sympy import Symbol
-# from sympy import Eq
-# from sympy.solvers import solve
-# }}}
-
 # {{{ # infrastructure
 # {{{ # logging setup
 logging.basicConfig(
@@ -95,7 +72,6 @@ def parseInput() -> list:
     filePath = Path(sys.argv[0]).parent / "input"
     if filePath.exists() and filePath.is_file():
         with open(filePath, "r") as fh:
-            # XXX: Change as needed
             line = fh.readline()
             line = line.strip()
             waypoints = list(line)
@@ -106,26 +82,36 @@ def parseInput() -> list:
 
 
 @monitor
-def distanceMapper(waypoints: list[str]) -> dict:
+def distance_a_to_b(fromColor: str, toColor: str, waypoints: list[str]) -> int:
+    if fromColor == toColor:
+        return len(waypoints)
+
     d = deque(waypoints)
-    numColors = len(waypoints)
+    while not d[0] == fromColor:
+        d.rotate(-1)
+
+    ctr = 0
+    while not d[0] == toColor:
+        ctr += 1
+        d.rotate(-1)
+
+    return ctr
+
+
+@monitor
+def distance_mapper(waypoints: list[str]) -> dict:
     colors = waypoints[:]
 
     mapping = dict()
 
-    for color in colors:
-        while d[0] != color:
-            d.rotate(-1)
+    for fromColor in colors:
+        mapping[fromColor] = dict()
 
-        mapping[color] = dict()
-        ctr = 1
-
-        while not len(mapping[color]) == numWaypoints - 1:
-            # TODO: continue here
-            ...
-
+        for toColor in waypoints:
+            mapping[fromColor][toColor] = distance_a_to_b(fromColor, toColor, waypoints)
 
     return mapping
+
 
 @monitor
 def solver(data):
@@ -136,17 +122,21 @@ def solver(data):
 
     distance = 0
 
+    distanceMap = distance_mapper(waypoints)
+
     while data:
         wp = data.pop(0)
-        # how far between `current` and `wp` in the `waypoints` list?
+        distance += distanceMap[current][wp]
+        current = wp
 
-
-    return not data
+    return distance
 
 
 def run_tests() -> list[TestResult]:
     tests: list[Testcase] = [
-        Testcase(id=1, func=solver, kwargs={"data": True}, expected=False),
+        Testcase(id=1, func=solver, kwargs={"data": list("roygbv")}, expected=11),
+        Testcase(id=2, func=solver, kwargs={"data": list("vbgyor")}, expected=30),
+        Testcase(id=3, func=solver, kwargs={"data": list("vvvvvv")}, expected=35),
         # XXX: Add more testcases here as needed...
     ]
 
