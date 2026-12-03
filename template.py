@@ -40,7 +40,7 @@ from pathlib import Path
 # {{{ # infrastructure
 # {{{ # logging setup
 logging.basicConfig(
-    level=logging.DEBUG,
+    level=logging.WARNING,
     format="%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
     stream=sys.stdout,
@@ -54,6 +54,7 @@ class TestResult:
     passed: bool
     expected: object
     actual: object
+    id: int
 
 
 @dataclass(frozen=True)
@@ -66,7 +67,7 @@ class Testcase:
     def run(self) -> TestResult:
         actual = self.func(**self.kwargs)
         result = TestResult(
-            passed=actual == self.expected, expected=self.expected, actual=actual
+            passed=actual == self.expected, expected=self.expected, actual=actual, id=self.id
         )
 
         if result.passed:
@@ -109,7 +110,7 @@ def solver(data):
     return not data
 
 
-def run_tests() -> list[TestResult]:
+def run_tests(debugTests: list = [], haltOnFail: bool = False) -> list[TestResult]:
     tests: list[Testcase] = [
         Testcase(id=1, func=solver, kwargs={"data": True}, expected=False),
         # XXX: Add more testcases here as needed...
@@ -117,8 +118,17 @@ def run_tests() -> list[TestResult]:
 
     results: list[TestResult] = list()
     for testCase in tests:
+        if debugTests and testCase.id in debugTests:
+            logger.setLevel(logging.DEBUG)
+
         result = testCase.run()
         results.append(result)
+
+        if debugTests and testCase.id in debugTests:
+            logger.setLevel(logging.INFO)
+
+        if haltOnFail and not result.passed:
+            sys.exit(1)
 
     return results
 
@@ -129,7 +139,11 @@ def run_tests() -> list[TestResult]:
 def main(puzzleInput) -> object:
     testResults = run_tests()
     if not all([result.passed for result in testResults]):
-        logger.error(testResults)
+        for tr in testResults:
+            if tr.passed:
+                logger.info(f"{tr}")
+            else:
+                logger.error(f"{tr}")
         return False
 
     # going live, switch off debug logging
