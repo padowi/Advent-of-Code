@@ -80,14 +80,14 @@ def parseInput() -> list[str]:
 
 
 @monitor
-def make_grid(data: list[str]) -> dict:
-    grid = dict()
-
-    for y, row in enumerate(data):
-        for x, char in enumerate(row):
-            grid[(x, y)] = char
-
-    return grid
+def get_points(data: list[str]) -> frozenset[tuple[int, int]]:
+    points: frozenset[tuple[int, int]] = frozenset({
+        (x, y)
+        for y, row in enumerate(data)
+        for x, char in enumerate(row)
+        if char == "#"
+    })
+    return points
 
 
 @monitor
@@ -98,18 +98,12 @@ def derive_squares(c1: tuple, c2: tuple) -> list[frozenset]:
 
     if x1 == x2:
         # in same column, figure out dy, use that as dx
-        low = min(y1, y2)
-        high = max(y1, y2)
-        dy = high - low
+        dy = abs(y1 - y2)
         squares.append(frozenset({c1, c2, (x1 + dy, y1), (x2 + dy, y2)}))
         squares.append(frozenset({c1, c2, (x1 - dy, y1), (x2 - dy, y2)}))
     elif y1 == y2:
         # in same row, figure out dx, use that as dy
-        low = min(x1, x2)
-        high = max(x1, x2)
-        dx = high - low
-        c3 = (x1, y1 + dx)
-        c4 = (x2, y2 + dx)
+        dx = abs(x1 - x2)
         squares.append(frozenset({c1, c2, (x1, y1 + dx), (x2, y2 + dx)}))
         squares.append(frozenset({c1, c2, (x1, y1 - dx), (x2, y2 - dx)}))
     else:
@@ -118,12 +112,30 @@ def derive_squares(c1: tuple, c2: tuple) -> list[frozenset]:
         squares.append(frozenset({c1, c2, (x1, y2), (x2, y1)}))
 
     return squares
-    
+
 
 @monitor
-def valid_square(square: frozenset, grid: dict) -> bool:
-    return all([ grid.get(c, '.') == "#" for c in square ])
+@functools.cache
+def valid_square(square: frozenset, points: frozenset[tuple[int, int]]) -> bool:
+    if len(square) != 4:
+        return False
 
+    xs = { c[0] for c in square }
+    ys = { c[1] for c in square }
+
+    if len(xs) != 2 or len(ys) != 2:
+        return False
+
+    x1, x2 = sorted(xs)
+    y1, y2 = sorted(ys)
+
+    width = x2 - x1
+    height = y2 - y1
+
+    if width != height:
+        return False
+
+    return all([ c in points for c in square ])
 
 
 @monitor
@@ -133,27 +145,28 @@ def solver(data):
     # the distance between them (dx) shall also be the dy distance
     # of rows. if there are no # on those coordinates, it ain't a 
     # square
-    grid = make_grid(data)
-
-    height = len(data)
-    width = len(data[0])
-
-    squareCoords = list()
-    for y in range(height):
-        for x in range(width):
-            if grid.get((x, y), '.') == "#":
-                squareCoords.append( (x, y) )
+    points: frozenset[tuple[int, int]] = get_points(data)
 
     squares = set()
-    for (c1, c2) in combinations(squareCoords, r=2):
+    for (c1, c2) in combinations(points, r=2):
+        x1, y1 = c1
+        x2, y2 = c2
+    
+        if (x1 != x2 and y1 == y2) or (x1 == x2 and y1 != y2):
+            # this skips all diagonals, but if they were valid,
+            # we'd have gotten to those squares eventually anyway
+            continue
+
         for square in derive_squares(c1, c2):
-            if square not in squares and valid_square(square, grid):
+            if square in squares:
+                continue
+            if valid_square(square, points):
                 squares.add(square)
         
     return len(squares)
 
 
-def run_tests(debugTests: list = None, haltOnFail: bool = False) -> list[TestResult]:
+def run_tests(debugTests: list = [], haltOnFail: bool = False) -> list[TestResult]:
     tests: list[Testcase] = [
         Testcase(id=1, func=solver, kwargs={"data": [ list("#...#"), list("....."), list("....."), list("....."), list("#...#"), ]}, expected=1),
         Testcase(id=2, func=solver, kwargs={"data": [ list(".#..#"), list("....."), list("....."), list(".#..#"), list("....."), ]}, expected=1),
@@ -192,7 +205,7 @@ def run_tests(debugTests: list = None, haltOnFail: bool = False) -> list[TestRes
 # {{{ # main()
 @monitor
 def main(puzzleInput) -> object:
-    testResults = run_tests(debugTests=[4, 9, 10], haltOnFail=True)
+    testResults = run_tests(debugTests=[1], haltOnFail=True)
     if not all([result.passed for result in testResults]):
         for tr in testResults:
             if tr.passed:
