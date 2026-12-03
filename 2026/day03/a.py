@@ -13,35 +13,10 @@ from itertools import combinations # [(AB), (AC), (BC)]
 from pathlib import Path
 # }}}
 
-# {{{ # potential imports
-# import collections
-# import json
-# import queue
-# import re
-# import string
-
-# from collections import defaultdict
-# from collections import deque
-# from collections import Counter
-# from copy import deepcopy
-# from dataclasses import field
-# from heapq import nsmallest
-# from itertools import combinations # [(AB), (AC), (BC)]
-# from itertools import permutations # [(AB), (AC), (BA), (BC), (CA), (CB)]
-# from itertools import cycle
-# from itertools import pairwise
-# from itertools import product
-# from math import prod
-
-# from sympy import Symbol
-# from sympy import Eq
-# from sympy.solvers import solve
-# }}}
-
 # {{{ # infrastructure
 # {{{ # logging setup
 logging.basicConfig(
-    level=logging.DEBUG,
+    level=logging.WARNING,
     format="%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
     stream=sys.stdout,
@@ -55,6 +30,7 @@ class TestResult:
     passed: bool
     expected: object
     actual: object
+    id: int
 
 
 @dataclass(frozen=True)
@@ -67,7 +43,7 @@ class Testcase:
     def run(self) -> TestResult:
         actual = self.func(**self.kwargs)
         result = TestResult(
-            passed=actual == self.expected, expected=self.expected, actual=actual
+            passed=actual == self.expected, expected=self.expected, actual=actual, id=self.id
         )
 
         if result.passed:
@@ -92,7 +68,7 @@ def monitor(func):
 # }}}
 # }}}
 
-@monitor
+
 def parseInput() -> list[str]:
     filePath = Path(sys.argv[0]).parent / "input"
     if filePath.exists() and filePath.is_file():
@@ -108,52 +84,46 @@ def make_grid(data: list[str]) -> dict:
     grid = dict()
 
     for y, row in enumerate(data):
-        grid[y] = dict()
         for x, char in enumerate(row):
             grid[(x, y)] = char
 
     return grid
 
 
-def forms_square(c1: tuple, c2: tuple, grid: dict) -> bool:
-    x1,y1 = c1
-    x2,y2 = c2
+@monitor
+def derive_squares(c1: tuple, c2: tuple) -> list[frozenset]:
+    squares = list()
+    x1, y1 = c1
+    x2, y2 = c2
 
     if x1 == x2:
         # in same column, figure out dy, use that as dx
-        low = min(x1, x2)
-        high = max(x1, x2)
-        dy = high - low
-        return all(
-            [
-                grid.get((x1 - dy, y1), ".") == "#",
-                grid.get((x1 + dy, y1), ".") == "#",
-                grid.get((x1 - dy, y2), ".") == "#",
-                grid.get((x1 + dy, y2), ".") == "#",
-            ]
-        )
-    elif y1 == y2:
-        # in same row, figure out dx, use that as dy
         low = min(y1, y2)
         high = max(y1, y2)
+        dy = high - low
+        squares.append(frozenset({c1, c2, (x1 + dy, y1), (x2 + dy, y2)}))
+        squares.append(frozenset({c1, c2, (x1 - dy, y1), (x2 - dy, y2)}))
+    elif y1 == y2:
+        # in same row, figure out dx, use that as dy
+        low = min(x1, x2)
+        high = max(x1, x2)
         dx = high - low
-        return all(
-            [
-                grid.get((x1, y1 - dx), ".") == "#",
-                grid.get((x1, y1 + dx), ".") == "#",
-                grid.get((x2, y2 - dx), ".") == "#",
-                grid.get((x2, y2 + dx), ".") == "#",
-            ]
-        )
+        c3 = (x1, y1 + dx)
+        c4 = (x2, y2 + dx)
+        squares.append(frozenset({c1, c2, (x1, y1 + dx), (x2, y2 + dx)}))
+        squares.append(frozenset({c1, c2, (x1, y1 - dx), (x2, y2 - dx)}))
     else:
         # diagonal pairing, neither x, nor y are the same
         # but this is nice! only two additional coordinates to check!
-        return all(
-            [
-                grid.get( (x1, y2), "." ) == "#",
-                grid.get( (x2, y1), "." ) == "#",
-            ]
-        )
+        squares.append(frozenset({c1, c2, (x1, y2), (x2, y1)}))
+
+    return squares
+    
+
+@monitor
+def valid_square(square: frozenset, grid: dict) -> bool:
+    return all([ grid.get(c, '.') == "#" for c in square ])
+
 
 
 @monitor
@@ -174,19 +144,16 @@ def solver(data):
             if grid.get((x, y), '.') == "#":
                 squareCoords.append( (x, y) )
 
-    numSquares = 0
+    squares = set()
     for (c1, c2) in combinations(squareCoords, r=2):
-        if forms_square(c1, c2, grid):
-            numSquares += 1
-
-    # this currently doesn't work, because we are counting the same squares
-    # multiple times, we may need to rethink this, possibly even cache all the
-    # calculated/identified actual squares, so that we can add it to a skiplist
-
-    return numSquares
+        for square in derive_squares(c1, c2):
+            if square not in squares and valid_square(square, grid):
+                squares.add(square)
+        
+    return len(squares)
 
 
-def run_tests() -> list[TestResult]:
+def run_tests(debugTests: list = None, haltOnFail: bool = False) -> list[TestResult]:
     tests: list[Testcase] = [
         Testcase(id=1, func=solver, kwargs={"data": [ list("#...#"), list("....."), list("....."), list("....."), list("#...#"), ]}, expected=1),
         Testcase(id=2, func=solver, kwargs={"data": [ list(".#..#"), list("....."), list("....."), list(".#..#"), list("....."), ]}, expected=1),
@@ -200,14 +167,23 @@ def run_tests() -> list[TestResult]:
 
         Testcase(id=9, func=solver, kwargs={"data": [ list("#.#.#"), list("....."), list("#.#.#"), list("....."), list("#.#.#"), ]}, expected=5),
 
-        Testcase(id=9, func=solver, kwargs={"data": [ list("#####"), list("#####"), list("#####"), list("#####"), list("#####"), ]}, expected=30),
+        Testcase(id=10, func=solver, kwargs={"data": [ list("#####"), list("#####"), list("#####"), list("#####"), list("#####"), ]}, expected=30),
         # XXX: Add more testcases here as needed...
     ]
 
     results: list[TestResult] = list()
     for testCase in tests:
+        if debugTests and testCase.id in debugTests:
+            logger.setLevel(logging.DEBUG)
+
         result = testCase.run()
         results.append(result)
+
+        if debugTests and testCase.id in debugTests:
+            logger.setLevel(logging.INFO)
+
+        if haltOnFail and not result.passed:
+            sys.exit(1)
 
     return results
 
@@ -216,9 +192,13 @@ def run_tests() -> list[TestResult]:
 # {{{ # main()
 @monitor
 def main(puzzleInput) -> object:
-    testResults = run_tests()
+    testResults = run_tests(debugTests=[4, 9, 10], haltOnFail=True)
     if not all([result.passed for result in testResults]):
-        logger.error(testResults)
+        for tr in testResults:
+            if tr.passed:
+                logger.info(f"{tr}")
+            else:
+                logger.error(f"{tr}")
         return False
 
     # going live, switch off debug logging
