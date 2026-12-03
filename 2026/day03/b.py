@@ -130,7 +130,7 @@ def solver(data):
                 continue
             if valid_square(square, points):
                 squares.add(square)
-        
+
     return len(squares)
 
 
