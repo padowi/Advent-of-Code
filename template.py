@@ -40,7 +40,7 @@ from pathlib import Path
 # {{{ # infrastructure
 # {{{ # logging setup
 logging.basicConfig(
-    level=logging.WARNING,
+    level=logging.DEBUG,
     format="%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
     stream=sys.stdout,
